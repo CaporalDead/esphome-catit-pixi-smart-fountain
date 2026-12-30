@@ -1,0 +1,10 @@
+# Feature package: Autonomous dry-run safety protection
+# Turns off the UV-C lamp when the water level sensor triggers.
+# Note: P9 (pump) intentionally remains powered so the pump's built-in dry-run
+# cutoff and P15 low-water feedback stay active until the reservoir is refilled.
+
+binary_sensor:
+  - id: !extend capteur_eau
+    on_press:
+      - logger.log: "ALERTE : Niveau d'eau bas détecté ! Arrêt de sécurité de la lampe UV (pompe maintenue alimentée pour le retour capteur)."
+      - switch.turn_off: lampe_uv

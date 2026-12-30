@@ -1,0 +1,114 @@
+# Feature package: Onboard UV-C sterilization cycle (Auto 1h ON / 7h OFF + Manual 1h safety timer)
+# Includes a live remaining-time countdown sensor.
+
+substitutions:
+  uv_on_time: "1h"
+  uv_off_time: "7h"
+  uv_on_seconds: "3600"
+  uv_off_seconds: "25200"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - if:
+            condition:
+              lambda: 'return id(mode_uv).current_option() == "Automatique";'
+            then:
+              - script.execute: cycle_uv_auto
+
+globals:
+  - id: temps_restant_uv
+    type: int
+    initial_value: '0'
+
+select:
+  - platform: template
+    name: "Mode Lampe UV"
+    id: mode_uv
+    icon: "mdi:auto-fix"
+    options:
+      - "Automatique"
+      - "Manuel"
+    initial_option: "Automatique"
+    optimistic: true
+    restore_value: true
+    on_value:
+      then:
+        - if:
+            condition:
+              lambda: 'return x == "Automatique";'
+            then:
+              - logger.log: "Mode UV : Automatique activé"
+              - script.execute: cycle_uv_auto
+            else:
+              - logger.log: "Mode UV : Manuel activé"
+              - script.stop: cycle_uv_auto
+              - switch.turn_off: lampe_uv
+              - globals.set: { id: temps_restant_uv, value: '0' }
+
+switch:
+  - id: !extend lampe_uv
+    on_turn_on:
+      - if:
+          condition:
+            lambda: 'return id(mode_uv).current_option() == "Manuel";'
+          then:
+            - script.execute: minuteur_manuel_uv
+    on_turn_off:
+      - if:
+          condition:
+            lambda: 'return id(mode_uv).current_option() == "Manuel";'
+          then:
+            - script.stop: minuteur_manuel_uv
+            - globals.set: { id: temps_restant_uv, value: '0' }
+
+script:
+  - id: cycle_uv_auto
+    mode: restart
+    then:
+      - while:
+          condition:
+            lambda: 'return id(mode_uv).current_option() == "Automatique";'
+          then:
+            - if:
+                condition:
+                  binary_sensor.is_off: capteur_eau
+                then:
+                  - globals.set: { id: temps_restant_uv, value: '${uv_on_seconds}' }
+                  - switch.turn_on: lampe_uv
+                else:
+                  - globals.set: { id: temps_restant_uv, value: '0' }
+                  - switch.turn_off: lampe_uv
+            - delay: ${uv_on_time}
+            - globals.set: { id: temps_restant_uv, value: '${uv_off_seconds}' }
+            - switch.turn_off: lampe_uv
+            - delay: ${uv_off_time}
+
+  - id: minuteur_manuel_uv
+    mode: restart
+    then:
+      - globals.set: { id: temps_restant_uv, value: '${uv_on_seconds}' }
+      - delay: ${uv_on_time}
+      - switch.turn_off: lampe_uv
+      - globals.set: { id: temps_restant_uv, value: '0' }
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(temps_restant_uv) > 0) id(temps_restant_uv) -= 1;
+
+sensor:
+  - platform: template
+    name: "Temps restant UV"
+    id: sensor_temps_uv
+    unit_of_measurement: "s"
+    device_class: duration
+    update_interval: 10s
+    icon: "mdi:timer-sand"
+    lambda: |-
+      if (id(mode_uv).current_option() == "Automatique" || id(lampe_uv).state) {
+        return id(temps_restant_uv);
+      }
+      return 0;

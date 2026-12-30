@@ -1,0 +1,9 @@
+# Feature package: Status LED visual feedback
+# Turns on the internal LED when water level is low, turns off once refilled.
+
+binary_sensor:
+  - id: !extend capteur_eau
+    on_press:
+      - switch.turn_on: led_statut
+    on_release:
+      - switch.turn_off: led_statut

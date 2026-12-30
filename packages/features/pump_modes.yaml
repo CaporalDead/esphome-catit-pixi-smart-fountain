@@ -1,0 +1,90 @@
+# Feature package: Onboard pump operating modes (Off / Continuous / Intermittent)
+# Includes a live remaining-time countdown sensor for the intermittent cycle.
+# When low water is detected in intermittent mode, the cycle pauses with P9
+# kept powered so the pump's internal dry-run cutoff and P15 feedback remain
+# active until the reservoir is refilled.
+
+substitutions:
+  pump_on_time: "5min"
+  pump_off_time: "15min"
+  pump_on_seconds: "300"
+  pump_off_seconds: "900"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - script.execute: gestion_cycle_pompe
+
+globals:
+  - id: temps_restant_pompe
+    type: int
+    initial_value: '0'
+
+select:
+  - platform: template
+    name: "Mode de la Pompe"
+    id: mode_pompe
+    icon: "mdi:water-pump"
+    options:
+      - "Arrêt"
+      - "Continu"
+      - "Intermittent (${pump_on_time} ON / ${pump_off_time} OFF)"
+    initial_option: "Continu"
+    optimistic: true
+    restore_value: true
+    on_value:
+      then:
+        - script.execute: gestion_cycle_pompe
+
+script:
+  - id: gestion_cycle_pompe
+    mode: restart
+    then:
+      - lambda: |-
+          std::string mode = id(mode_pompe).current_option();
+          id(temps_restant_pompe) = 0;
+          if (mode == "Arrêt") {
+            id(pompe).turn_off();
+          } else {
+            id(pompe).turn_on();
+          }
+      - while:
+          condition:
+            lambda: 'return id(mode_pompe).current_option() == "Intermittent (${pump_on_time} ON / ${pump_off_time} OFF)";'
+          then:
+            - globals.set: { id: temps_restant_pompe, value: '${pump_on_seconds}' }
+            - switch.turn_on: pompe
+            - delay: ${pump_on_time}
+            - if:
+                condition:
+                  binary_sensor.is_off: capteur_eau
+                then:
+                  - globals.set: { id: temps_restant_pompe, value: '${pump_off_seconds}' }
+                  - switch.turn_off: pompe
+                  - delay: ${pump_off_time}
+                else:
+                  - logger.log: "Niveau d'eau bas détecté ! Pause du cycle intermittent, pompe maintenue alimentée pour le retour capteur."
+                  - globals.set: { id: temps_restant_pompe, value: '0' }
+                  - wait_until:
+                      binary_sensor.is_off: capteur_eau
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(temps_restant_pompe) > 0) id(temps_restant_pompe) -= 1;
+
+sensor:
+  - platform: template
+    name: "Temps restant Pompe"
+    id: sensor_temps_pompe
+    unit_of_measurement: "s"
+    device_class: duration
+    update_interval: 10s
+    icon: "mdi:timer-sand"
+    lambda: |-
+      if (id(mode_pompe).current_option() == "Intermittent (${pump_on_time} ON / ${pump_off_time} OFF)") {
+        return id(temps_restant_pompe);
+      }
+      return 0;
