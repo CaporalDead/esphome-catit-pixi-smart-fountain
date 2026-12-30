@@ -11,6 +11,8 @@ esphome:
   on_boot:
     - priority: -100
       then:
+        # Stagger UV startup after Wi-Fi and pump startup (avoids 5V brownout on BK7231N)
+        - delay: 8s
         - if:
             condition:
               lambda: 'return id(mode_uv).current_option() == "Automatique";'
