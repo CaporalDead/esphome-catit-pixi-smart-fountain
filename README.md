@@ -20,7 +20,7 @@ packages/
     ├── pump_modes.yaml        # Off / Continuous / Intermittent cycle + remaining-time sensor
     ├── uv_cycle.yaml          # Auto 1h ON / 7h OFF + Manual 1h safety cutoff + remaining-time sensor
     ├── filter_tracker.yaml    # 30-day SNTP midnight counter + BK72xx OTA sanity check + short-press reset
-    ├── dry_run_safety.yaml    # Autonomous shutoff of pump and UV when water level is low
+    ├── dry_run_safety.yaml    # Autonomous UV-C shutoff on low water (keeps P9 powered for P15 feedback)
     ├── button_reboot.yaml     # Hardware reboot on 5s long press of the rear button
     └── status_led.yaml        # Turns on the internal status LED when water level is low
 ```
