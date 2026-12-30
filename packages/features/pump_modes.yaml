@@ -14,7 +14,13 @@ esphome:
   on_boot:
     - priority: -100
       then:
+        # Let Wi-Fi finish associating before energizing the pump (avoids 5V brownout on BK7231N)
+        - delay: 5s
         - script.execute: gestion_cycle_pompe
+
+switch:
+  - id: !extend pompe
+    restore_mode: ALWAYS_OFF
 
 globals:
   - id: temps_restant_pompe
