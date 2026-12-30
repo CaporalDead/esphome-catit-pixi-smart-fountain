@@ -1,0 +1,9 @@
+# Feature package: Autonomous dry-run safety protection
+# Immediately turns off the water pump and UV lamp when the water level sensor triggers.
+
+binary_sensor:
+  - id: !extend capteur_eau
+    on_press:
+      - logger.log: "ALERTE : Niveau d'eau bas détecté ! Arrêt de sécurité pompe et UV."
+      - switch.turn_off: pompe
+      - switch.turn_off: lampe_uv

@@ -1,0 +1,17 @@
+# Minimal configuration: hardware entities + onboard dry-run safety only.
+# Pump schedules, UV cycles, and filter tracking are delegated to Home Assistant.
+
+substitutions:
+  device_name: fontaine-chat
+  friendly_name: "Fontaine Chat"
+  timezone: "Europe/Paris"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+packages:
+  hardware: !include ../packages/core/hardware.yaml
+  base: !include ../packages/core/base.yaml
+  dry_run_safety: !include ../packages/features/dry_run_safety.yaml
+  button_reboot: !include ../packages/features/button_reboot.yaml

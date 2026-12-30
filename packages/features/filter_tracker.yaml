@@ -1,0 +1,78 @@
+# Feature package: 30-day filter life tracker
+# - Decrements daily at midnight via SNTP (survives reboots)
+# - Persists to flash properly via number.set + global_preferences->sync()
+# - Guards against corrupted BK72xx flash values after OTA updates
+# - Resets on physical button short press or Home Assistant button
+
+substitutions:
+  filter_days: "30"
+
+esphome:
+  on_boot:
+    - priority: -100
+      then:
+        - lambda: |-
+            float val = id(filtre_jours_restants).state;
+            if (std::isnan(val) || val < 0.0f || val > ${filter_days}.0f) {
+              ESP_LOGW("filter_tracker", "Valeur restaurée invalide (%.2f), réinitialisation à ${filter_days} jours.", val);
+              auto call = id(filtre_jours_restants).make_call();
+              call.set_value(${filter_days});
+              call.perform();
+              global_preferences->sync();
+            }
+
+number:
+  - platform: template
+    name: "Jours avant changement de filtre"
+    id: filtre_jours_restants
+    min_value: 0
+    max_value: ${filter_days}
+    initial_value: ${filter_days}
+    step: 1
+    optimistic: true
+    restore_value: true
+    icon: "mdi:air-filter"
+    entity_category: diagnostic
+
+button:
+  - platform: template
+    name: "Réinitialiser le filtre"
+    id: reset_filtre_btn
+    icon: "mdi:restart"
+    on_press:
+      then:
+        - number.set:
+            id: filtre_jours_restants
+            value: ${filter_days}
+        - lambda: |-
+            global_preferences->sync();
+        - logger.log: "Compteur de filtre réinitialisé à ${filter_days} jours."
+
+time:
+  - id: !extend my_time
+    on_time:
+      - seconds: 0
+        minutes: 0
+        hours: 0
+        then:
+          - lambda: |-
+              float val = id(filtre_jours_restants).state;
+              if (std::isnan(val) || val < 0.0f || val > ${filter_days}.0f) {
+                auto call = id(filtre_jours_restants).make_call();
+                call.set_value(${filter_days});
+                call.perform();
+              } else if (val >= 1.0f) {
+                auto call = id(filtre_jours_restants).make_call();
+                call.set_value(std::floor(val) - 1.0f);
+                call.perform();
+              }
+              global_preferences->sync();
+
+binary_sensor:
+  - id: !extend bouton_physique
+    on_click:
+      - min_length: 50ms
+        max_length: 2s
+        then:
+          - button.press: reset_filtre_btn
+          - logger.log: "Bouton (Appui court) : Reset du filtre effectué !"

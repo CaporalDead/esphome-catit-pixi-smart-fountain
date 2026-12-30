@@ -1,0 +1,45 @@
+name: Validate ESPHome Configs
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9b6831 # v4.2.2
+
+      - uses: astral-sh/setup-uv@681c641aba71e4a1c380be3ab5e12ad51f415867 # v5.4.2
+
+      - name: Prepare example secrets
+        run: |
+          cp secrets.yaml.example secrets.yaml
+          cp secrets.yaml.example examples/secrets.yaml
+
+      - name: Validate full autonomous configuration
+        run: uvx esphome config catit_pixi_water_fountain.yaml
+
+      - name: Validate minimal HA-controlled configuration
+        run: uvx esphome config examples/minimal_ha_controlled.yaml
+
+      - name: Validate every feature package individually
+        run: |
+          for pkg in packages/features/*.yaml; do
+            echo "=== Testing $pkg ==="
+            cat > /tmp/test_pkg.yaml <<EOF
+          esphome:
+            name: test-fountain
+          packages:
+            hardware: !include $(pwd)/packages/core/hardware.yaml
+            base: !include $(pwd)/packages/core/base.yaml
+            feature: !include $(pwd)/$pkg
+          EOF
+            cp secrets.yaml.example /tmp/secrets.yaml
+            uvx esphome config /tmp/test_pkg.yaml
+          done

@@ -1,0 +1,10 @@
+# Feature package: Hardware reboot on physical button long press (5s)
+
+binary_sensor:
+  - id: !extend bouton_physique
+    on_click:
+      - min_length: 5s
+        max_length: 60s
+        then:
+          - logger.log: "Bouton (Appui long) : Redémarrage matériel en cours..."
+          - button.press: restart_board

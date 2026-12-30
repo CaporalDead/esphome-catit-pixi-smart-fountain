@@ -1,0 +1,28 @@
+# Remote GitHub packages example:
+# Drop this file into your ESPHome dashboard without cloning the repository.
+# Pin `ref` to a release tag (e.g. v2.0.0) in production to avoid unexpected changes.
+
+substitutions:
+  device_name: fontaine-chat
+  friendly_name: "Fontaine Chat"
+  timezone: "Europe/Paris"
+  filter_days: "30"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+
+packages:
+  catit_pixi:
+    url: https://github.com/CaporalDead/esphome-catit-pixi-smart-fountain
+    ref: main
+    refresh: 1d
+    files:
+      - packages/core/hardware.yaml
+      - packages/core/base.yaml
+      - packages/features/pump_modes.yaml
+      - packages/features/uv_cycle.yaml
+      - packages/features/filter_tracker.yaml
+      - packages/features/dry_run_safety.yaml
+      - packages/features/button_reboot.yaml
+      - packages/features/status_led.yaml

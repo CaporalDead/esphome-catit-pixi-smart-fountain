@@ -1,0 +1,70 @@
+# Core hardware abstraction for Catit PIXI Smart Fountain (#43751)
+# Tuya CBU module (Beken BK7231N)
+# Required by all feature packages.
+
+substitutions:
+  timezone: "Europe/Paris"
+
+bk72xx:
+  board: cbu
+
+preferences:
+  flash_write_interval: 1min
+
+time:
+  - platform: sntp
+    id: my_time
+    timezone: ${timezone}
+
+switch:
+  - platform: gpio
+    pin: P9
+    name: "Pompe Fontaine"
+    id: pompe
+    icon: "mdi:water-pump"
+    restore_mode: RESTORE_DEFAULT_ON
+
+  - platform: gpio
+    pin:
+      number: P7
+      inverted: true
+    id: led_statut
+    name: "LED Statut"
+    icon: "mdi:led-on"
+    restore_mode: ALWAYS_OFF
+
+  - platform: gpio
+    pin: P17
+    name: "Interrupteur Lampe UV"
+    id: lampe_uv
+    icon: "mdi:lightbulb-fluorescent-tube"
+    restore_mode: ALWAYS_OFF
+
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: P15
+      mode: INPUT_PULLUP
+      inverted: true
+    name: "Capteur Niveau d'Eau"
+    id: capteur_eau
+    device_class: problem
+    filters:
+      - delayed_on: 3s
+
+  - platform: gpio
+    pin:
+      number: P8
+      mode: INPUT_PULLUP
+      inverted: true
+    name: "Bouton Physique"
+    id: bouton_physique
+
+  - platform: status
+    name: "Statut Connexion Fontaine"
+    id: statut_connexion
+
+button:
+  - platform: restart
+    name: "Redémarrer la fontaine"
+    id: restart_board
